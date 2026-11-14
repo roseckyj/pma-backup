@@ -1,0 +1,10 @@
+services:
+  pma-backup:
+    build: .
+    env_file:
+      - .env
+    environment:
+      BACKUP_DIR: /backups
+    volumes:
+      - ./backups:/backups
+    restart: unless-stopped
