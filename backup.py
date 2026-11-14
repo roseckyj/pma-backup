@@ -6,7 +6,6 @@ from __future__ import annotations
 import os
 import re
 import sys
-from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urljoin
@@ -119,34 +118,20 @@ def export_database(session: requests.Session, base_url: str, database: str) -> 
     return content
 
 
-def retention_limit(name: str) -> int:
-    try:
-        value = int(os.getenv(name, "0"))
-    except ValueError as exc:
-        raise BackupError(f"{name} must be an integer") from exc
-    if value < 0:
-        raise BackupError(f"{name} must not be negative")
-    return value
-
-
 def prune_backups(directory: Path, database: str) -> None:
+    try:
+        limit = int(os.getenv("RETENTION_COUNT", "0"))
+    except ValueError as exc:
+        raise BackupError("RETENTION_COUNT must be an integer") from exc
+    if limit < 0:
+        raise BackupError("RETENTION_COUNT must not be negative")
+    if not limit:
+        return
     files = sorted(directory.glob(f"{database}-*.sql"), key=lambda path: path.stat().st_mtime, reverse=True)
-    periods = {
-        "RETENTION_HOURLY": lambda dt: dt.strftime("%Y-%m-%d-%H"),
-        "RETENTION_DAILY": lambda dt: dt.strftime("%Y-%m-%d"),
-        "RETENTION_MONTHLY": lambda dt: dt.strftime("%Y-%m"),
-        "RETENTION_YEARLY": lambda dt: dt.strftime("%Y"),
-    }
-    for setting, bucket in periods.items():
-        limit = retention_limit(setting)
-        if not limit:
-            continue
-        grouped: dict[str, list[Path]] = defaultdict(list)
-        for path in files:
-            grouped[bucket(datetime.fromtimestamp(path.stat().st_mtime))].append(path)
-        for paths in grouped.values():
-            for path in paths[limit:]:
-                path.unlink()
+    for path in files[limit:]:
+        path.unlink()
+    for path in directory.glob(f"{database}-*.sql.tmp"):
+        path.unlink()
 
 
 def main() -> int:

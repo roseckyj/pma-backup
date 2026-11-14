@@ -15,10 +15,9 @@ access from the machine running the container.
    docker compose up -d --build
    ```
 
-Backups are written to `./backups`. The default retention keeps the newest
-seven daily files, twelve monthly files, and three yearly files. Set a
-`RETENTION_*` value to `0` to disable that category. A backup can belong to
-all four categories; each category independently removes older files.
+Backups are written to `./backups`. After each backup the oldest files are
+removed so that only the newest `RETENTION_COUNT` backups remain. Set
+`RETENTION_COUNT=0` to keep files forever.
 
 Set `RUN_ON_START=true` to create one backup immediately when the container
 starts. Logs are available with `docker compose logs -f`.
