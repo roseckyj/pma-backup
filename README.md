@@ -20,7 +20,8 @@ removed so that only the newest `RETENTION_COUNT` backups remain. Set
 `RETENTION_COUNT=0` to keep files forever.
 
 Set `RUN_ON_START=true` to create one backup immediately when the container
-starts. Logs are available with `docker compose logs -f`.
+starts. Scheduled and startup backup progress, success, and failure messages
+are available with `docker compose logs -f`.
 
 The login flow must be username/password only. CAPTCHA, two-factor prompts, or
 other interactive challenges cannot be completed by an unattended cron job.

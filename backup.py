@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 import sys
@@ -16,6 +17,14 @@ from bs4 import BeautifulSoup
 
 class BackupError(RuntimeError):
     """Raised when a backup cannot be created."""
+
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s",
+    stream=sys.stdout,
+)
+logger = logging.getLogger(__name__)
 
 
 def required_env(name: str) -> str:
@@ -143,10 +152,13 @@ def main() -> int:
         directory = Path(os.getenv("BACKUP_DIR", "/backups"))
         directory.mkdir(parents=True, exist_ok=True)
 
+        logger.info("Starting backup for database %s", database)
         with requests.Session() as session:
             session.headers["User-Agent"] = "pma-backup/1.0"
             resolved_url = resolve_base_url(session, base_url)
+            logger.info("Logging in to phpMyAdmin")
             login(session, resolved_url, username, password)
+            logger.info("Exporting database %s", database)
             dump = export_database(session, resolved_url, database)
 
         timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -155,10 +167,10 @@ def main() -> int:
         temporary.write_bytes(dump)
         temporary.replace(destination)
         prune_backups(directory, database)
-        print(f"Created {destination}")
+        logger.info("Created backup %s", destination)
         return 0
     except (BackupError, requests.RequestException, OSError) as exc:
-        print(f"Backup failed: {exc}", file=sys.stderr)
+        logger.error("Backup failed: %s", exc)
         return 1
 
 

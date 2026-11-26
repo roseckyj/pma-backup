@@ -8,12 +8,28 @@ if [ -n "${TZ:-}" ] && [ -f "/usr/share/zoneinfo/$TZ" ]; then
     printf '%s\n' "$TZ" > /etc/timezone
 fi
 
-printf '%s\n' "$CRON_SCHEDULE flock -n /tmp/pma-backup.lock python /app/backup.py" > /etc/cron.d/pma-backup
+# Cron starts jobs with a minimal environment, so preserve only the variables
+# used by the backup script in a root-readable file for its wrapper.
+python - <<'PY'
+import os
+import shlex
+
+keys = ("DATABASE", "PMA_USERNAME", "PMA_PASSWORD", "PMA_URL", "BACKUP_DIR", "RETENTION_COUNT")
+with open("/run/pma-backup.env", "w", encoding="utf-8") as env_file:
+    for key in keys:
+        if key in os.environ:
+            env_file.write(f"export {key}={shlex.quote(os.environ[key])}\n")
+os.chmod("/run/pma-backup.env", 0o600)
+PY
+
+printf '%s root /app/run-backup.sh >> /proc/1/fd/1 2>&1\n' "$CRON_SCHEDULE" > /etc/cron.d/pma-backup
 chmod 0644 /etc/cron.d/pma-backup
-touch /var/log/pma-backup.log
+printf 'Installed backup schedule: %s (timezone: %s)\n' "$CRON_SCHEDULE" "${TZ:-UTC}"
 
 if [ "${RUN_ON_START:-false}" = "true" ]; then
-    flock -n /tmp/pma-backup.lock python /app/backup.py
+    printf 'Running requested startup backup\n'
+    /app/run-backup.sh
 fi
 
+printf 'Starting cron in foreground\n'
 exec cron -f

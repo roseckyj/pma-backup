@@ -12,6 +12,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backup.py .
 COPY docker/entrypoint.sh /entrypoint.sh
-RUN chmod 755 /app/backup.py /entrypoint.sh
+COPY docker/run-backup.sh /app/run-backup.sh
+RUN chmod 755 /app/backup.py /app/run-backup.sh /entrypoint.sh
 
 ENTRYPOINT ["/entrypoint.sh"]
