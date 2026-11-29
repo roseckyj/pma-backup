@@ -4,7 +4,7 @@ set -eu
 . /run/pma-backup.env
 
 printf '[%s] Backup job started\n' "$(date -Iseconds)"
-if flock -n -E 75 /tmp/pma-backup.lock python -u /app/backup.py; then
+if flock -n -E 75 /tmp/pma-backup.lock /usr/local/bin/python -u /app/backup.py; then
     exit 0
 else
     status=$?
